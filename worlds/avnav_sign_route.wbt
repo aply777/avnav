@@ -1,0 +1,276 @@
+#VRML_SIM R2025a utf8
+# avnav sign route: extra demonstration material for Assignment 2, not shown live.
+#
+# The traffic-light world's straight two-lane road along +X, made 440 m long, without its
+# light and stop line. The ego starts in the right-hand lane (y = -1.75) heading +X, with the
+# same BmwX5, sensors and camera as avnav_baseline.wbt.
+#
+# Signs, all on the right verge at y = -4.5, 2.75 m right of the lane centre and 1 m
+# outside the road edge, facing the approaching car:
+#   x =    50 m: speed limit 45
+#   x =   100 m: yield
+#   x =   150 m: speed limit 65
+#   x =   200 m: caution (bump)
+#   x =   250 m: speed limit 55
+#   x =   280 m: caution (cross_roads)
+#   x =   310 m: speed limit 45
+#   x =   370 m: STOP
+#
+# With Member C's classifier the speedometer shows 45, then 65, 55 and 45 again. Run with
+# --demo-cruise-mps 15 (54 km/h) so that the 45 signs also lower the target speed, to 12.5 m/s.
+# Written by tools/build_sign_route_world.py from worlds/avnav_traffic_light.wbt.
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/StraightRoadSegment.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/RoadLine.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/bmw/BmwX5.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/SpeedLimitSign.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/SpeedLimitPanel.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/StopSign.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/StopPanel.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/YieldSign.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/CautionSign.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/CautionPanel.proto"
+
+WorldInfo {
+  info [
+    "avnav sign route for avnav Assignment 2: extra demonstration material."
+    "One straight road past speed limits 45, 65, 55 and 45, a yield, two caution signs and a STOP."
+  ]
+  title "avnav sign route"
+  ERP 0.6
+  basicTimeStep 10
+  lineScale 1
+  contactProperties [
+    ContactProperties {
+      coulombFriction [
+        8
+      ]
+      softCFM 1e-05
+      bumpSound ""
+      rollSound ""
+      slideSound ""
+    }
+  ]
+}
+# Taken from highway.wbt, whose chase view of a BmwX5 driving down a road is known
+# to work, and rotated rigidly about Z so that it sits the same way relative to our
+# car. Our car faces +X where theirs faces -Y, so the whole camera-and-car
+# configuration is turned by +90 degrees. The camera keeps the same body-relative
+# offset and rotation, then moved in along the line joining camera and car to a
+# chase distance of about 17 m behind and 7 m up. Sliding along that line changes
+# only how close the camera is, never where it points, so the derived orientation
+# stays untouched.
+#
+# Derived rather than hand-tuned on purpose: an earlier attempt built the
+# orientation from a look-at and produced a tilted horizon, because the quaternion
+# convention assumed there does not match the one Webots uses. Transporting a
+# working configuration sidesteps the question entirely.
+#
+# followType "Mounted Shot" turns the camera with the car as well as moving it, so the
+# view stays behind the car through a bend. Webots' default, "Tracking Shot", only
+# moves it: after the left bend the camera still faced +X and showed the car's side.
+Viewpoint {
+  orientation 0.103222 0.972744 -0.207638 0.246317
+  position -14.727 -1.637 7.650
+  near 1
+  follow "vehicle"
+  followType "Mounted Shot"
+  followSmoothness 0.2
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+DEF GROUND Solid {
+  translation 220 0 0
+  boundingObject Plane {
+    size 600 600
+  }
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.45 0.50 0.42
+        roughness 1
+        metalness 0
+      }
+      geometry Plane {
+        size 600 600
+      }
+    }
+  ]
+  name "ground"
+}
+# --- Road: one straight, 440 m. ---
+DEF ROAD_1 StraightRoadSegment {
+  translation 0 0 0.02
+  name "road straight 1"
+  width 7
+  numberOfLanes 2
+  numberOfForwardLanes 1
+  lines [
+    RoadLine {
+    }
+  ]
+  rightBorder FALSE
+  leftBorder FALSE
+  length 440
+}
+# --- Signs, in the order the car meets them. ---
+DEF SIGN_01 SpeedLimitSign {
+  translation 50 -4.5 0
+  rotation 0 0 1 3.14159
+  name "speed limit 45 at x 50"
+  signBoards [
+    SpeedLimitPanel {
+      translation 0.023 0 0
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/speed_limit_45.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_02 YieldSign {
+  translation 100 -4.5 0
+  rotation 0 0 1 3.14159
+  name "yield at x 100"
+}
+DEF SIGN_03 SpeedLimitSign {
+  translation 150 -4.5 0
+  rotation 0 0 1 3.14159
+  name "speed limit 65 at x 150"
+  signBoards [
+    SpeedLimitPanel {
+      translation 0.023 0 0
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/speed_limit_65.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_04 CautionSign {
+  translation 200 -4.5 0
+  rotation 0 0 1 3.14159
+  name "caution bump at x 200"
+  signBoards [
+    CautionPanel {
+      translation 0 0 -0.17
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/bump.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_05 SpeedLimitSign {
+  translation 250 -4.5 0
+  rotation 0 0 1 3.14159
+  name "speed limit 55 at x 250"
+  signBoards [
+    SpeedLimitPanel {
+      translation 0.023 0 0
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/speed_limit_55.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_06 CautionSign {
+  translation 280 -4.5 0
+  rotation 0 0 1 3.14159
+  name "caution cross_roads at x 280"
+  signBoards [
+    CautionPanel {
+      translation 0 0 -0.17
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/cross_roads.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_07 SpeedLimitSign {
+  translation 310 -4.5 0
+  rotation 0 0 1 3.14159
+  name "speed limit 45 at x 310"
+  signBoards [
+    SpeedLimitPanel {
+      translation 0.023 0 0
+      signImage [
+        "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/textures/signs/us/speed_limit_45.jpg"
+      ]
+    }
+  ]
+}
+DEF SIGN_08 StopSign {
+  translation 370 -4.5 0
+  rotation 0 0 1 3.14159
+  name "stop at x 370"
+  signBoards [
+    StopPanel {
+      translation 0 0 -0.097
+    }
+  ]
+}
+# --- Ego vehicle ------------------------------------------------------------
+# Camera and RangeFinder share translation, fieldOfView and resolution. If they
+# ever diverge, a bounding box looked up in the depth image returns the range to
+# something else in the scene, and the resulting number looks plausible enough to
+# survive review.
+#
+# 640x320 rather than 256x128, chosen from measurement. A sign panel is about 0.75 m
+# across, so at 15 m it subtends 0.05 rad; against a 1 rad field of view that is
+# 0.05 * width pixels. At 256 it came out as the 10x10 boxes seen in the first
+# recordings, which is far too small to read a speed limit from. 640 puts it near
+# 32x32, the usual floor for a sign classifier. The cost is roughly six times the
+# pixels, which is felt in recording size rather than in inference: the demonstration
+# machine has an accelerator, and CI never runs inference.
+DEF EGO BmwX5 {
+  translation 2.32 -1.75 0.4
+  rotation 0 0 1 0
+  controller "<extern>"
+  # Only so that tools/record_dataset.py can read the light's state and the stop
+  # line's position as ground truth. The pipeline never sees either.
+  supervisor TRUE
+  sensorsSlotTop [
+    Camera {
+      name "camera"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      recognition Recognition {
+        maxRange 100
+        occlusion 2
+        frameColor 0.93 0.83 0
+        frameThickness 2
+        segmentation TRUE
+      }
+    }
+    RangeFinder {
+      name "range-finder"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      minRange 0.4
+      maxRange 100
+    }
+  ]
+  sensorsSlotCenter [
+    GPS {
+    }
+    # Evaluation only, like the GPS: the true yaw tools/validate_ego_motion.py scores
+    # heading drift against. Never part of SensorFrame.
+    InertialUnit {
+    }
+    Gyro {
+    }
+    # Speedometer overlay in the 3D view, drawn from Pipeline outputs by the live
+    # runner (avnav/adapters/webots_hud.py). Cameras do not see overlays.
+    Display {
+      name "hud"
+      width 320
+      height 160
+    }
+  ]
+}

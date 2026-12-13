@@ -1,0 +1,179 @@
+#VRML_SIM R2025a utf8
+# avnav occlusion world: a pedestrian tracked through a short occlusion (issue #62, T2).
+#
+# The traffic-light world's straight road without its light: one two-lane road along +X,
+# 200 m long, 7 m wide (lanes of 3.5 m, centreline y = 0). The ego starts in the
+# right-hand lane (y = -1.75) heading +X, with the same BmwX5, sensors and camera as
+# avnav_baseline.wbt (tests/test_worlds.py checks the camera calibration).
+#
+# The scene, which repeats exactly from run to run: the pedestrian's own controller
+# places them by simulation time alone.
+#   * DEF BOARD, an advertising column 0.6 m wide and 2.5 m tall, stands on the right
+#     verge at x = 30.0, y = -4.75, its face across the road towards the car.
+#   * DEF PEDESTRIAN walks across the road 3.0 m beyond it, along x = 33.0, from
+#     y = -12.0 on the grass to y = 12.0 beyond the far side, at 1.2 m/s, then back.
+#     Webots' pedestrian controller loops the two points.
+#   * Driven at 3 m/s (--demo-cruise-mps 3), the car sees the pedestrian on the grass
+#     from the start. About 5 s in, 14 to 17 m ahead, they pass behind the column, then
+#     step into the ego lane, and the car stops for them.
+#
+# What it shows (28 Oct, v3b with the SORT tracker, synchronous perception): the
+# pedestrian's track coasts on its prediction for the tracker's max_age, five detector
+# frames, and keeps its id meanwhile; with T4 the detection window draws it dashed.
+# When the pedestrian comes out, the first boxes are slivers of a half-hidden person
+# (score 0.30, 5 px wide) and lie further across the image than the constant-velocity
+# prediction. The approaching car shifts a person off to the side against their walk,
+# and nearer the lane that shift fades, so they speed up in the image. Their IoU with
+# the prediction is under the 0.3 gate, so the person comes back under a new id: an ID
+# switch. A first layout, a 1.5 m panel passed at 4 m/s, did the same after a longer
+# occlusion. This is the case issue #62's T1 measures and T3 (a second, low-score
+# association and a distance gate) aims to fix.
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/StraightRoadSegment.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/RoadLine.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/bmw/BmwX5.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/humans/pedestrian/protos/Pedestrian.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/advertising_board/protos/AdvertisingBoard.proto"
+
+WorldInfo {
+  info [
+    "avnav occlusion world for avnav Assignment 2, issue #62 T2."
+    "A pedestrian crosses the road from behind a panel on the verge."
+  ]
+  title "avnav occlusion"
+  ERP 0.6
+  basicTimeStep 10
+  lineScale 1
+  contactProperties [
+    ContactProperties {
+      coulombFriction [
+        8
+      ]
+      softCFM 1e-05
+      bumpSound ""
+      rollSound ""
+      slideSound ""
+    }
+  ]
+}
+# The traffic-light world's chase view; see the comment there.
+Viewpoint {
+  orientation 0.103222 0.972744 -0.207638 0.246317
+  position -14.727 -1.637 7.650
+  near 1
+  follow "vehicle"
+  followType "Mounted Shot"
+  followSmoothness 0.2
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+DEF GROUND Solid {
+  boundingObject Plane {
+    size 400 400
+  }
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.45 0.50 0.42
+        roughness 1
+        metalness 0
+      }
+      geometry Plane {
+        size 400 400
+      }
+    }
+  ]
+  name "ground"
+}
+DEF ROAD_1 StraightRoadSegment {
+  translation 0 0 0.02
+  name "road straight 1"
+  width 7
+  numberOfLanes 2
+  numberOfForwardLanes 1
+  lines [
+    RoadLine {
+    }
+  ]
+  rightBorder FALSE
+  leftBorder FALSE
+  length 200
+}
+# --- The occlusion. ----------------------------------------------------------------
+# The panel's recognition colour is in no class of the adapter's palette, so a recording's
+# ground-truth segmentation calls it background, not lane line (the PROTO's default white).
+DEF BOARD AdvertisingBoard {
+  translation 30 -4.75 0
+  rotation 0 0 1 3.14159
+  name "occluding panel"
+  recognitionColors [
+    0.55 0.55 0.6
+  ]
+  displayWidth 0.6
+  displayHeight 2.5
+  frameThickness 0.1
+  poleNumber 0
+}
+DEF PEDESTRIAN Pedestrian {
+  translation 33 -12 1.27
+  rotation 0 0 1 1.5708
+  name "pedestrian"
+  controller "pedestrian"
+  controllerArgs [
+    "--trajectory=33 -12, 33 12"
+    "--speed=1.2"
+  ]
+  enableBoundingObject TRUE
+}
+# --- Ego vehicle: as in avnav_traffic_light.wbt, without the supervisor. ------------
+DEF EGO BmwX5 {
+  translation 2.32 -1.75 0.4
+  rotation 0 0 1 0
+  controller "<extern>"
+  sensorsSlotTop [
+    Camera {
+      name "camera"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      recognition Recognition {
+        maxRange 100
+        occlusion 2
+        frameColor 0.93 0.83 0
+        frameThickness 2
+        segmentation TRUE
+      }
+    }
+    RangeFinder {
+      name "range-finder"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      minRange 0.4
+      maxRange 100
+    }
+  ]
+  sensorsSlotCenter [
+    GPS {
+    }
+    # Evaluation only, like the GPS: the true yaw tools/validate_ego_motion.py scores
+    # heading drift against. Never part of SensorFrame.
+    InertialUnit {
+    }
+    Gyro {
+    }
+    # Speedometer overlay in the 3D view, drawn from Pipeline outputs by the live
+    # runner (avnav/adapters/webots_hud.py). Cameras do not see overlays.
+    Display {
+      name "hud"
+      width 320
+      height 160
+    }
+  ]
+}

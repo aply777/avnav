@@ -1,0 +1,38 @@
+name: CI
+
+# Runs on every branch, not just main. Two reasons: everyone gets CI feedback on their
+# own branch before opening a pull request, and a workflow that only triggers on main
+# cannot verify itself until it has already been merged.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format check
+        run: ruff format --check .
+
+      - name: Tests
+        run: pytest -m "not inference and not webots"
+
+      - name: Docs
+        run: sphinx-build -b html -W --keep-going docs docs/_build/html

@@ -1,0 +1,215 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/StraightRoadSegment.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/CurvedRoadSegment.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/road/protos/RoadLine.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/bmw/BmwX5.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/SpeedLimitSign.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/StopSign.proto"
+
+WorldInfo {
+  info [
+    "Sign-rich presentation world: deliberately separate from the six recordings."
+    "It is a visual demonstration and stress scene, not training or held-out evidence."
+    "Ten front-facing signs remain outside the carriageway so lane control is unchanged."
+  ]
+  title "avnav sign demonstration"
+  # Keep vehicle-ground contact identical to the baseline. Omitting these made the
+  # BmwX5 contact solver visibly bob in the chase view, which is a world-physics
+  # difference rather than a perception result.
+  ERP 0.6
+  basicTimeStep 10
+  lineScale 1
+  contactProperties [
+    ContactProperties {
+      coulombFriction [
+        8
+      ]
+      softCFM 1e-05
+      bumpSound ""
+      rollSound ""
+      slideSound ""
+    }
+  ]
+}
+# followType "Mounted Shot" turns the camera with the car, so it stays behind it in a turn.
+Viewpoint {
+  orientation 0.103222 0.972744 -0.207638 0.246317
+  position -15.047 -1.637 7.650
+  near 1
+  follow "vehicle"
+  followType "Mounted Shot"
+  followSmoothness 0.2
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+DEF GROUND Solid {
+  boundingObject Plane {
+    size 400 400
+  }
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.45 0.50 0.42
+        roughness 1
+        metalness 0
+      }
+      geometry Plane {
+        size 400 400
+      }
+    }
+  ]
+  name "ground"
+}
+# The route and sensor geometry match the project worlds.  Keep this alignment so
+# webots_camera_intrinsics() remains the single calibration source.
+DEF ROAD_1 StraightRoadSegment {
+  translation 0 0 0.02
+  name "road straight 1"
+  width 7
+  numberOfLanes 2
+  numberOfForwardLanes 1
+  lines [
+    RoadLine {
+    }
+  ]
+  rightBorder FALSE
+  leftBorder FALSE
+  length 60
+}
+DEF ROAD_CURVE CurvedRoadSegment {
+  translation 60 20 0.02
+  rotation 0 0 1 -1.5708
+  name "road curve"
+  width 7
+  numberOfLanes 2
+  numberOfForwardLanes 1
+  lines [
+    RoadLine {
+    }
+  ]
+  rightBorder FALSE
+  leftBorder FALSE
+  curvatureRadius 20
+  totalAngle 1.5708
+}
+DEF ROAD_2 StraightRoadSegment {
+  translation 80 20 0.02
+  rotation 0 0 1 1.5708
+  name "road straight 2"
+  width 7
+  numberOfLanes 2
+  numberOfForwardLanes 1
+  lines [
+    RoadLine {
+    }
+  ]
+  rightBorder FALSE
+  leftBorder FALSE
+  length 60
+}
+DEF EGO BmwX5 {
+  translation 2 -1.75 0.4
+  rotation 0 0 1 0
+  controller "<extern>"
+  sensorsSlotTop [
+    Camera {
+      name "camera"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      recognition Recognition {
+        maxRange 100
+        occlusion 2
+        frameColor 0.93 0.83 0
+        frameThickness 2
+        segmentation TRUE
+      }
+    }
+    RangeFinder {
+      name "range-finder"
+      translation 0.72 0 -0.05
+      fieldOfView 1
+      width 640
+      height 320
+      minRange 0.4
+      maxRange 100
+    }
+  ]
+  sensorsSlotCenter [
+    GPS {
+    }
+    # Evaluation only, like the GPS: the true yaw tools/validate_ego_motion.py scores
+    # heading drift against. Never part of SensorFrame.
+    InertialUnit {
+    }
+    Gyro {
+    }
+    # Speedometer overlay in the 3D view, drawn from Pipeline outputs by the live
+    # runner (avnav/adapters/webots_hud.py). Cameras do not see overlays.
+    Display {
+      name "hud"
+      width 320
+      height 160
+    }
+  ]
+}
+# All panels sit outside the 7 m carriageway.  A sign's local face points along +X,
+# so rotation by pi makes every panel front-facing to an ego travelling along +X.
+# The closely spaced sequence is intentionally a visual stress case, not a claim that
+# real roads repeat STOP signs this way.
+DEF SPEED_SIGN_01 SpeedLimitSign {
+  translation 12 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo speed limit 01"
+}
+DEF STOP_SIGN_01 StopSign {
+  translation 16 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo stop 01"
+}
+DEF SPEED_SIGN_02 SpeedLimitSign {
+  translation 20 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo speed limit 02"
+}
+DEF STOP_SIGN_02 StopSign {
+  translation 24 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo stop 02"
+}
+DEF SPEED_SIGN_03 SpeedLimitSign {
+  translation 28 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo speed limit 03"
+}
+DEF STOP_SIGN_03 StopSign {
+  translation 32 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo stop 03"
+}
+DEF SPEED_SIGN_04 SpeedLimitSign {
+  translation 36 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo speed limit 04"
+}
+DEF STOP_SIGN_04 StopSign {
+  translation 40 -5.5 0
+  rotation 0 0 1 3.14159
+  name "demo stop 04"
+}
+DEF SPEED_SIGN_05 SpeedLimitSign {
+  translation 18 5.5 0
+  rotation 0 0 1 3.14159
+  name "demo speed limit 05"
+}
+DEF STOP_SIGN_05 StopSign {
+  translation 30 5.5 0
+  rotation 0 0 1 3.14159
+  name "demo stop 05"
+}

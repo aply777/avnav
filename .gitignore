@@ -1,0 +1,42 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+.venv/
+venv/
+
+docs/_build/
+.pytest_cache/
+.ruff_cache/
+
+# Webots writes a project file beside each world holding window layout, which panels
+# are open and which camera overlays are shown. That is one person's UI state, not
+# simulation configuration, so it changes on every machine that opens the world.
+*.wbproj
+
+# Recorded simulator data and model weights are not committed. Only the small
+# downscaled evaluation frame set under tests/data/ belongs in the repository.
+#
+# The leading slash matters: a bare `data/` pattern matches at every level and so
+# would swallow tests/data/ as well, which is the one place recordings are meant
+# to be committed.
+/data/
+*.pt
+*.onnx
+*.mp4
+
+# Test fixtures are committed on purpose, whatever the rules above say.
+!tests/data/
+!tests/data/**
+
+.DS_Store
+
+# Live-run telemetry from tools/run_webots_pipeline.py --telemetry; attach to PRs, do not commit.
+runs/
+
+# Local scratch and exported artifacts are not repository source files.
+/tmp/
+/outputs/

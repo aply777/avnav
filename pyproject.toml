@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avnav"
+version = "0.1.0"
+description = "Modular autonomous perception, navigation and closed-loop control library"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python>=4.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pillow>=11.0,<13.0",
+    "ruff>=0.6",
+    "sphinx>=8.0",
+    "sphinx-rtd-theme>=3.0",
+    "osqp>=1.0,<2.0",
+    "scipy>=1.14,<2.0",
+]
+mpc = [
+    "osqp>=1.0,<2.0",
+    "scipy>=1.14,<2.0",
+]
+inference = [
+    "pillow>=11.0,<13.0",
+    "torch>=2.4,<3.0",
+    "torchvision>=0.19,<1.0",
+    "transformers>=4.45,<6.0",
+    "ultralytics>=8.4,<9.0",
+]
+# Workstream B's YOLO detector (avnav.core.perception.yolo_detector). CI does not install
+# it. Ultralytics is AGPL-3.0. This is the smaller subset of `inference` that the detector
+# needs: the ultralytics range here, in `inference` and in `sign-training` must stay the
+# same. 8.4 is the first release with YOLO26 (its weights are published under v8.4.0).
+yolo = [
+    "ultralytics>=8.4,<9.0",
+]
+# Member C's detector-training environment is separate from the runtime and CI
+# dependencies.  Ultralytics supplies the pretrained YOLOv8 weights on first use;
+# generated checkpoints stay under the git-ignored runs/ directory.
+sign-training = [
+    "torch>=2.4,<3.0",
+    "torchvision>=0.19,<1.0",
+    "ultralytics>=8.4,<9.0",
+]
+presentation = [
+    "ipykernel>=6.29",
+    "jupyterlab>=4.2",
+]
+
+[tool.setuptools.packages.find]
+include = ["avnav*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# tools/ holds one-off data-generation scripts. They are deliberately outside the
+# installed package (see the packages.find include above), so the repository root goes on
+# the path to let their pure helpers be tested.
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+markers = [
+    "inference: tests that run real model inference (slow; excluded from the default CI run)",
+    "webots: tests that require a running Webots instance (never run in CI)",
+]
